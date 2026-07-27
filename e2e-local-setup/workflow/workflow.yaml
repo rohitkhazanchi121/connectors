@@ -1,0 +1,71 @@
+apiVersion: argoproj.io/v1alpha1
+kind: CronWorkflow
+metadata:
+  name: flotation-inference-pipeline
+
+spec:
+  schedule: "0 * * * *"
+  timezone: "America/Santiago"
+
+  concurrencyPolicy: "Forbid"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+
+  # Grace period — runs a missed schedule if controller was down for < 120s
+  startingDeadlineSeconds: 120
+
+  workflowSpec:
+    entrypoint: inference-dag
+
+    templates:
+
+      # =========================================================
+      # DAG ORCHESTRATION
+      # =========================================================
+      - name: inference-dag
+        dag:
+          tasks:
+
+            # -------------------------
+            # Secondary inference
+            # -------------------------
+            - name: secondary
+              # Reference the WorkflowTemplate defined in wft-secondary-inference.yaml
+              templateRef:
+                name: wft-float-secondary-inference
+                template: run
+
+              continueOn:
+                failed: true
+
+              retryStrategy:
+                limit: 3
+                retryPolicy: "OnFailure"
+                backoff:
+                  duration: "30s"
+                  factor: 2
+                  maxDuration: "5m"
+
+            # -------------------------
+            # Rougher inference
+            # -------------------------
+            - name: rougher
+              # Reference the WorkflowTemplate defined in wft-rougher-inference.yaml
+              templateRef:
+                name: wft-float-rougher-inference
+                template: run
+
+              dependencies: [secondary]
+
+              arguments:
+                parameters:
+                  - name: secondary-pod-uid
+                    value: "{{tasks.secondary.outputs.parameters.pod-uid}}"
+
+              retryStrategy:
+                limit: 2
+                retryPolicy: "OnFailure"
+                backoff:
+                  duration: "30s"
+                  factor: 2
+                  maxDuration: "3m"

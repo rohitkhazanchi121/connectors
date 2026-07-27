@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - apps/cloudnative-pg.yaml
+  - jobs/database.yaml
+  - jobs/timescale-catalog.yaml
+  - jobs/minimum_postgres_cluster.yaml
+  - jobs/pro-opti-qa.values.yaml
+  - jobs/materializer.yaml
+  - jobs/materializer-svc.yaml
+  - jobs/role.yaml
+  - jobs/rolebinding.yaml
+  - jobs/pro-opti-qa.yaml
+  - jobs/inference/inference-cron-job.yaml
+  - jobs/inference/floatation-rougher-inference.yaml
+  - jobs/inference/grinding-sag-inference.yaml
+  - jobs/ui/pro-opti-ui-deployment.yaml
+  - jobs/ui/pro-opti-ui-service.yaml
+  - jobs/ui/pro-opti-ui.values.yaml
+  - workflow/workflow.yaml
+  - workflow/wft-float-secondary-inference.yaml
+  - workflow/wft-float-rougher-inference.yaml

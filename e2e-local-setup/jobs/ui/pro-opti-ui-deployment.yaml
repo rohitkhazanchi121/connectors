@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pro-opti-ui
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: pro-opti-ui
+  template:
+    metadata:
+      labels:
+        app: pro-opti-ui
+    spec:
+      containers:
+        - name: app
+          image: localhost:5000/presentation:tag
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+          env:
+            - name: ENVIRONMENT
+              value: dev
+            - name: PLANT_OPTI_API
+              value: http://pro-opti-ui.default.svc.cluster.local
+            - name: PG_DATABASE
+              value: app
+            - name: PG_HOST
+              value: timescale-postgres-rw.default.svc.cluster.local
+            - name: PG_PORT
+              value: "5432"
+            - name: PG_USERNAME
+              value: appuser
+            - name: PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-user-secret
+                  key: password
+            - name: IMAGE_ID
+              value: tag
+            - name: LOG_LEVEL
+              value: info
+            - name: PROCESS_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: pro-opti-ui-values
+                  key: PROCESS_NAME
+            - name: SITE_TIMEZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: pro-opti-ui-values
+                  key: SITE_TIMEZONE
+          resources:
+            limits:
+              cpu: 500m
+              memory: 2048Mi
+            requests:
+              cpu: 500m
+              memory: 2048Mi
+          readinessProbe:
+            httpGet:
+              scheme: HTTP
+              path: /
+              port: 5000
+            timeoutSeconds: 5
+            initialDelaySeconds: 30
+          # livenessProbe:
+          #   httpGet:
+          #     scheme: HTTP
+          #     path: /
+          #     port: 8000
+          #   timeoutSeconds: 5
+          #   initialDelaySeconds: 60

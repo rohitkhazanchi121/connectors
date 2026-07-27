@@ -1,0 +1,60 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: wft-float-rougher-inference
+  namespace: default  # Change to your desired namespace
+spec:
+  templates:
+    - name: run
+      inputs:
+        parameters:
+          - name: secondary-pod-uid
+
+      activeDeadlineSeconds: 600
+
+      container:
+        name: floatation-rougher-inference
+        image: localhost:5000/floatation-inference:tag
+        imagePullPolicy: Always
+        command: ["python"]
+        args: ["-c", "import os; print('Secondary POD UID:', os.getenv('SECONDARY_POD_UID'))"]
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "1"
+          limits:
+            memory: "1Gi"
+            cpu: "1"
+        env:
+          - name: ENVIRONMENT
+            value: qa
+          - name: PG_DATABASE
+            value: app
+          - name: PG_HOST
+            value: timescale-postgres-rw.default.svc.cluster.local
+          - name: PG_PORT
+            value: "5432"
+          - name: PG_USERNAME
+            value: appuser
+          - name: PG_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: app-user-secret
+                key: password
+          - name: MATERIALIZER_ENDPOINT
+            value: pro-opti-materializer
+          - name: OTEL_RESOURCE_ATTRIBUTES
+            value: "service.namespace=Opti,service.instance.id=0"
+          - name: OTEL_SERVICE_NAME
+            value: "inference"
+          - name: WIDE_FORMAT
+            value: "True"
+          - name: POD_UID
+            valueFrom:
+              fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.uid
+          - name: SECONDARY_POD_UID
+            value: "{{inputs.parameters.secondary-pod-uid}}"
+          - name: IMAGE_ID
+            value: tag

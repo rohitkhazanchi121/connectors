@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pro-opti-inference-cron
+  namespace: default  # Change to your desired namespace
+spec:
+  suspend: true #TODO remove when real images present
+  schedule: "*/30 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: pro-opti-inference-optimizer
+              image: localhost:5000/inference:tag
+              imagePullPolicy: Always
+              resources:
+                requests:
+                  memory: "1Gi"
+                  cpu: "1"
+                limits:
+                  memory: "1Gi"
+                  cpu: "1"
+              env:
+                - name: ENVIRONMENT
+                  value: qa
+                - name: PG_DATABASE
+                  value: app
+                - name: PG_HOST
+                  value: timescale-postgres-rw.default.svc.cluster.local
+                - name: PG_PORT
+                  value: "5432"
+                - name: PG_USERNAME
+                  value: appuser
+                - name: PG_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: app-user-secret
+                      key: password
+                - name: MATERIALIZER_ENDPOINT
+                  value: pro-opti-materializer
+                - name: OTEL_RESOURCE_ATTRIBUTES
+                  value: "service.namespace=Opti,service.instance.id=0"
+                - name: OTEL_SERVICE_NAME
+                  value: "inference"
+                - name: WIDE_FORMAT
+                  value: "True"
+                - name: POD_UID
+                  valueFrom:
+                    fieldRef:
+                      apiVersion: v1
+                      fieldPath: metadata.uid
+                - name: IMAGE_ID
+                  value: tag
+          restartPolicy: OnFailure

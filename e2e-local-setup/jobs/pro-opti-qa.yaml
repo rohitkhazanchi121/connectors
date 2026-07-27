@@ -1,0 +1,144 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pro-opti-e2e-test
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  schedule: "*/30 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  suspend: true
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            workload: cronjob
+            cron-name: pro-opti-e2e_test
+        spec:
+          restartPolicy: Never
+          initContainers:
+            - name: pro-opti-db-initialize
+              image: localhost:5000/datastore:tag
+              imagePullPolicy: Always
+              resources:
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+                requests:
+                  cpu: 500m
+                  memory: 512Mi
+              env:
+                - name: PG_DATABASE
+                  value: app
+                - name: PG_HOST
+                  value: timescale-postgres-rw.default.svc.cluster.local
+                - name: PG_PORT
+                  value: "5432"
+                - name: PG_USERNAME
+                  value: appuser
+                - name: PG_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: app-user-secret
+                      key: password
+                - name: OTEL_RESOURCE_ATTRIBUTES
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: OTEL_RESOURCE_ATTRIBUTES
+                - name: OTEL_SERVICE_NAME
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: OTEL_SERVICE_NAME
+                - name: SITE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: SITE
+                - name: REST_ENDPOINT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: REST_ENDPOINT
+                - name: OPTI_CLIENT_ID
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: OPTI_CLIENT_ID
+                - name: OPTI_CLIENT_SECRET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: OPTI_CLIENT_SECRET
+                - name: EOT_CLIENT_ID
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: EOT_CLIENT_ID
+                - name: AZURE_TENANT_ID
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: AZURE_TENANT_ID
+                - name: IMAGE_ID
+                  value: "tag"
+          containers:
+            - name: pro-opti-system-test
+              image: localhost:5000/pro-opti-test-automation:mk2
+              imagePullPolicy: Always
+              resources:
+                requests:
+                  memory: "2Gi"
+                  cpu: "1"
+                limits:
+                  memory: "2Gi"
+                  cpu: "1"
+              env:
+                - name: NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: INFERENCE_CRON_JOB_NAME
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: INFERENCE_CRON_JOB_NAME
+                - name: SITE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: SITE
+                - name: BASE_URL
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: BASE_URL
+                - name: AUDIENCE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: pro-opti-qa-values
+                      key: AUDIENCE
+                - name: PG_DATABASE
+                  value: app
+                - name: PG_HOST
+                  value: timescale-postgres-rw.default.svc.cluster.local
+                - name: PG_PORT
+                  value: "5432"
+                - name: PG_USERNAME
+                  value: appuser
+                - name: PG_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: app-user-secret
+                      key: password
+                - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+                  valueFrom:
+                    secretKeyRef:
+                      name: app-user-secret
+                      key: appi
+                - name: IMAGE_ID
+                  value: "tag"

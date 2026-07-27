@@ -1,0 +1,9 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ClusterImageCatalog
+metadata:
+  name: timescale-catalog
+  namespace: default
+spec:
+  images:
+    - major: 17
+      image: ghcr.io/clevyr/cloudnativepg-timescale:17.5-22-ts2.19.3

@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: pro-opti-materializer
+  name: pro-opti-materializer
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: pro-opti-materializer
+  template:
+    metadata:
+      labels:
+        app: pro-opti-materializer
+    spec:
+      containers:
+        - env:
+            - name: ENABLE_HVC_EH_OUTPUT
+              value: "False"
+            - name: PG_DATABASE
+              value: app
+            - name: PG_HOST
+              value: timescale-postgres-rw.default.svc.cluster.local
+            - name: PG_PORT
+              value: "5432"
+            - name: PG_USERNAME
+              value: appuser
+            - name: PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-user-secret
+                  key: password
+            - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+              value: ""
+            - name: IMAGE_ID
+              value: tag
+            - name: EMAIL_LIST
+              value: ""
+            - name: SENDGRID_API_KEY
+              value: ""
+            - name: RECOMMENDATIONS_UI_URL
+              value: ""
+            - name: CUSTOM_LOG_LEVEL
+              value: "10"
+            - name: OTEL_TRACES_SAMPLER_ARG
+              value: "1"
+            - name: MQTT_CLIENT_ENABLED
+              value: "False"
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.namespace=Opti,service.instance.id=0"
+            - name: OTEL_SERVICE_NAME
+              value: "materializer"
+            - name: UTIL_OPERATOR_LAG_MINUTES
+              value: "0"
+            - name: UTIL_RECOMMENDATION_EXPIRY_MINUTES
+              value: "0"
+            - name: UTIL_TOLERANCE_RANGE
+              value: "0"
+            - name: UTIL_LOOKBACK_BUFFER_MINUTES
+              value: "0"
+            - name : LOCAL_DEV
+              value: "true"
+          image: localhost:5000/materializer:tag
+          name: pro-opti-materializer
+          ports:
+            - containerPort: 8000
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              scheme: HTTP
+              path: /
+              port: 8000
+            timeoutSeconds: 5
+            initialDelaySeconds: 30
+          livenessProbe:
+            httpGet:
+              scheme: HTTP
+              path: /
+              port: 8000
+            timeoutSeconds: 5
+            initialDelaySeconds: 60
+          imagePullPolicy: Always

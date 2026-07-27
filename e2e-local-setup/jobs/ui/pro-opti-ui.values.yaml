@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pro-opti-ui-values
+  namespace: default
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SITE: qb
+  PROCESS_NAME: qb
+  SITE_TIMEZONE: America/Santiago

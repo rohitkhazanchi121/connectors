@@ -1,0 +1,12 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cronjob-reader
+  namespace: default
+rules:
+  - apiGroups: [ "batch","" ]
+    resources: [ "cronjobs", "jobs", "jobs/status", "pods", "services" ]
+    verbs: [ "get", "list", "watch", "create" ]
+  - apiGroups: [ "argoproj.io" ]
+    resources: [ "workflowtaskresults" ]
+    verbs: [ "create", "patch", "get", "list", "watch" ]

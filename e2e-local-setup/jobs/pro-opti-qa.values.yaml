@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pro-opti-qa-values
+  namespace: default
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=Opti,service.instance.id=0
+  OTEL_SERVICE_NAME: live-ingestion
+  SITE: qb
+  REST_ENDPOINT: <EOT rest endpoint>
+  OPTI_CLIENT_ID: <add opti client>
+  EOT_CLIENT_ID: <add eot client>
+  AZURE_TENANT_ID: <add tenant>
+  OPTI_CLIENT_SECRET: <add secret>
+  INFERENCE_CRON_JOB_NAME: "floatation-rougher-inference,pro-opti-qb-grinding-sag-inference-cron"
+  BASE_URL: http://pro-opti-ui.default.svc.cluster.local
+  AUDIENCE: 7c6692fb-acb7-4c23-a170-ee850369c7f8
