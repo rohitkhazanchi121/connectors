@@ -1,0 +1,54 @@
+cosmos:
+  - 'connecthub/cosmos.py'
+
+databricks:
+  - 'connecthub/databricks_connect.py'
+
+logger:
+  - 'connecthub/logger.py'
+
+graphql:
+  - 'connecthub/graphql.py'
+
+postgres:
+  - 'connecthub/postgres*.py'
+
+azuresql:
+  - 'connecthub/azure_sql*.py'
+
+eventhub:
+  - 'connecthub/eventhub*.py'
+
+metrics:
+  - 'connecthub/metrics.py'
+
+mqtt:
+  - 'connecthub/mqtt.py'
+
+kubernetes:
+  - 'connecthub/kubernetes.py'
+
+kafka:
+  - 'connecthub/kafka_*.py'
+
+docs:
+  - '*.md'
+
+sqlalchemy:
+  - 'connecthub/sqlalchemy*.py'
+
+http_client:
+  - 'connecthub/http_client.py'
+
+extras:
+  - 'connecthub/globals.py'
+  - 'connecthub/utilities.py'
+
+unittests:
+  - 'connecthub/tests/*'
+
+pyproject:
+  - 'pyproject.toml'
+
+pipelines:
+  - 'azure-pipelines.yml'

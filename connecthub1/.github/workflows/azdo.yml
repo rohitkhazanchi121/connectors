@@ -1,0 +1,7 @@
+name: Validate AzDO WorkItem
+on:
+  pull_request:
+    types: [ opened, reopened, edited ] # add synchronize when testing
+jobs:
+  validate:
+    uses: "TeckResources/da-platform-github-templates/.github/workflows/azdo.workitem.yml@2.0.0"

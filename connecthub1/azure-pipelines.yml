@@ -1,0 +1,93 @@
+name: $(Build.BuildId)
+trigger:
+  branches:
+    include:
+    - 'main'
+    - 'alpha'
+    - 'beta'
+
+
+resources:
+  repositories:
+    - repository: templates
+      type: github
+      endpoint: TeckResources
+      name: TeckResources/EnterpriseApps-AzDoPipelineTemplates
+      ref: refs/tags/v5
+variables:
+  azdoOrg: '$(System.CollectionUri)'
+  azdoToken: '$(System.AccessToken)'
+  azdoFeeds: 'Pro-opti'
+
+stages:
+- stage: RunUnittests
+  displayName: "Unittests"
+  variables:
+    - group: da-platform-semantic-release
+  dependsOn: []
+  jobs:
+    - job: RunTests
+      steps:
+        - task: UsePythonVersion@0
+          inputs:
+            versionSpec: "~3.13"
+          displayName: "Install Python"
+
+        - task: PipAuthenticate@1
+          inputs:
+            artifactFeeds: 'Pro-opti'
+            onlyAddExtraIndex: true
+          displayName: "Authenticate with Azure Artifacts"
+
+        - script: |
+            set -e
+
+            pip install poetry==2.2.1
+
+            while read feed_spec; do
+              poetry config "http-basic.$feed_spec" poetry "$AZDO_TOKEN"
+            done < <(echo "$AZDO_FEEDS" | tr ',' '\n')
+
+            poetry install --with dev --extras all --no-interaction --no-ansi
+
+            mkdir -p test_artifacts
+            poetry run pytest
+
+            ls -R test_artifacts
+
+          displayName: "Install Dependencies"
+          workingDirectory: $(Build.SourcesDirectory)
+          env:
+            AZDO_FEEDS: Pro-opti
+            AZDO_TOKEN: $(System.AccessToken)
+
+
+- template: 'Templates/EntApps.yml@templates'
+  parameters:
+    DependsOn:
+      - RunUnittests
+    SemanticRelease:
+      Enabled: true
+      Credential: da-platform-semantic-release
+    Environments:
+      - Name: 'Azdo'
+    Applications:
+      - Name: 'connecthub'
+        Build:
+          Type: 'Python'
+          PythonVersion: '3.11.10'
+          PyBuildType: 'Poetry'
+          PyArtifactFeeds:
+            - 'Pro-opti'
+          # PyTest: true   # uncomment when ready
+        Trivy:
+          Enabled: true  # enable when not testing
+          FailBuild: true
+          FailSeverity: "CRITICAL,HIGH"
+        Deploy:
+          Targets:
+            - Name: 'Publish'
+              Type: 'Azdo-Python'
+              Environments:
+                - Name: Azdo
+                  PublishVstsFeed: 'Pro-opti'
